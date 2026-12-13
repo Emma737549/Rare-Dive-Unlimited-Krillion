@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rare Dive</title>
+<meta name="claude:search" content="Rare Dive is a timed trivia game in the style of Krillion. Each game has 8 category prompts and 20 seconds per answer; the rarer your correct answer, the more points you score. Play unlimited games with fresh prompts. Similar to a daily rare-answer quiz or Wordle-style trivia.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f8fb;--card:#fff;--tx:#10222e;--mut:#5d7384;--ac:#0a7ea4;--ac2:#e8f4f9;--bd:#d3e2ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07151e;--card:#0e2431;--tx:#e6f1f7;--mut:#8fa9b8;--ac:#37b8e0;--ac2:#12303f;--bd:#1d3d4f}}
+:root[data-theme="dark"]{--bg:#07151e;--card:#0e2431;--tx:#e6f1f7;--mut:#8fa9b8;--ac:#37b8e0;--ac2:#12303f;--bd:#1d3d4f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:520px;padding:20px 16px 40px}
+h1{margin:8px 0 4px;font-size:2rem;letter-spacing:-.5px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:14px}
+.mut{color:var(--mut)}
+button{font:inherit;font-weight:600;background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 20px;cursor:pointer}
+button.alt{background:var(--ac2);color:var(--ac)}
+input{font:inherit;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--tx);margin:14px 0 10px}
+input:focus{outline:none;border-color:var(--ac)}
+.bar{height:8px;background:var(--ac2);border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--ac);width:100%}
+.top{display:flex;justify-content:space-between;font-size:.9rem}
+.q{font-size:1.5rem;font-weight:700;line-height:1.25;margin:10px 0}
+.tier{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.8rem;font-weight:700;background:var(--ac2);color:var(--ac)}
+.pts{font-size:2.4rem;font-weight:800;margin:6px 0}
+.hide{display:none}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bd);font-size:.95rem}
+.row:last-child{border:0}
+.big{font-size:3rem;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<h1>🦐 Rare Dive</h1>
+<div id="start" class="card">
+<p>Eight prompts. Twenty seconds each. Common answers score low, so dig deeper: the rarer your answer, the more points you get (up to 100 per round).</p>
+<p class="mut">Best score: <b id="best">0</b> / 800</p>
+<button id="go">Dive in</button>
+</div>
+
+<div id="play" class="card hide">
+<div class="top"><span id="rnd"></span><span id="tot"></span></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="q" id="q"></div>
+<div id="ask">
+<input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer…">
+<div class="mut" id="dym" style="min-height:1.5em;font-size:.9rem;margin-bottom:8px"></div>
+<button id="sub">Submit</button>
+</div>
+<div id="res" class="hide">
+<div class="mut" id="said"></div>
+<div class="pts" id="pp"></div>
+<span class="tier" id="tier"></span>
+<p class="mut" id="hint"></p>
+<button id="next">Next</button>
+</div>
+</div>
+
+<div id="end" class="card hide">
+<div class="mut">Final score</div>
+<div class="big"><span id="fs"></span><span class="mut" style="font-size:1.2rem"> / 800</span></div>
+<p id="rank"></p>
+<div id="recap"></div>
+<p style="margin-top:16px"><button id="again">Dive again</button> <button id="share" class="alt">Copy score</button></p>
+<p class="mut" id="note"></p>
+</div>
+<p class="mut" style="font-size:.8rem;margin-top:24px">An unofficial fan-style game. Scores come from my built-in rarity ratings, not live player data. Answers outside my lists score 0.</p>
+</main>
+<script>
+const RAW=`Name a fruit that is red|apple:4,strawberry:5,cherry:10,raspberry:18,tomato:22,watermelon:25,cranberry:40,pomegranate:45,red grape:55,blood orange:75,dragon fruit:70,goji berry:78,redcurrant:90,lingonberry:92
+Name a country in Africa|egypt:8,nigeria:10,south africa:9,kenya:14,morocco:18,ethiopia:20,ghana:25,tanzania:32,senegal:42,madagascar:50,namibia:55,botswana:68,malawi:80,lesotho:92,eswatini:93,djibouti:94,comoros:97
+Name a dog breed|labrador:6,golden retriever:7,poodle:8,bulldog:10,beagle:12,chihuahua:15,husky:16,corgi:20,dachshund:22,rottweiler:26,great dane:38,whippet:62,akita:60,vizsla:80,basenji:85,borzoi:88,puli:96
+Name something in our solar system (not Earth)|mars:5,jupiter:6,saturn:7,venus:8,mercury:10,neptune:14,uranus:15,pluto:18,moon:20,titan:50,europa:58,io:68,ceres:70,ganymede:75,triton:80,eris:88,makemake:95,haumea:96
+Name a programming language|python:5,java:6,javascript:7,c:12,c++:12,php:20,ruby:25,swift:24,go:30,rust:32,kotlin:42,perl:55,lua:65,scala:70,haskell:75,fortran:80,cobol:82,lisp:85,erlang:93,ocaml:96
+Name a musical instrument|guitar:4,piano:4,drums:6,violin:8,flute:12,trumpet:12,saxophone:18,cello:20,harp:28,ukulele:30,banjo:35,accordion:40,oboe:48,tuba:55,bassoon:70,sitar:72,ocarina:84,didgeridoo:85,glockenspiel:88,theremin:90,hurdy gurdy:98
+Name a Pixar movie|toy story:5,finding nemo:8,up:12,inside out:15,cars:14,coco:18,monsters inc:16,incredibles:12,ratatouille:30,wall-e:28,brave:40,soul:50,turning red:66,luca:72,onward:70,elemental:78,lightyear:85,good dinosaur:92
+Name a US state on the Atlantic coast|florida:6,new york:8,georgia:14,north carolina:15,south carolina:18,virginia:22,new jersey:20,massachusetts:24,maine:30,maryland:45,delaware:50,connecticut:55,rhode island:70,new hampshire:75
+Name a breakfast food|eggs:5,pancakes:6,cereal:6,bacon:8,toast:10,waffles:12,oatmeal:16,yogurt:20,bagel:22,omelette:24,french toast:30,croissant:38,hash browns:44,biscuits:55,grits:62,muesli:70,congee:90,shakshuka:92
+Name a sport played with a ball|soccer:4,basketball:4,football:6,baseball:7,tennis:8,golf:10,volleyball:14,rugby:18,cricket:22,bowling:45,softball:48,lacrosse:55,handball:60,pickleball:62,water polo:66,netball:72,squash:76,polo:78,racquetball:84,croquet:88,korfball:98,sepak takraw:99
+Name a famous scientist|einstein:3,newton:5,darwin:8,curie:10,tesla:12,galileo:14,hawking:16,pasteur:34,copernicus:36,oppenheimer:42,feynman:46,turing:50,faraday:52,bohr:55,kepler:60,mendel:62,maxwell:66,schrodinger:68,planck:72,fermi:78,lavoisier:86,noether:92
+Name an animal that lives in the ocean|shark:5,whale:5,dolphin:5,octopus:10,jellyfish:12,turtle:14,crab:14,seahorse:16,starfish:18,orca:20,squid:20,seal:24,stingray:28,lobster:30,pufferfish:42,manatee:44,walrus:50,narwhal:55,anglerfish:62,nautilus:75,sea cucumber:88,mantis shrimp:92,vampire squid:97
+Name a Shakespeare play|hamlet:4,romeo and juliet:4,macbeth:6,othello:12,king lear:14,midsummer nights dream:16,tempest:18,julius caesar:22,twelfth night:30,much ado about nothing:34,merchant of venice:36,as you like it:40,richard iii:55,antony and cleopatra:62,winters tale:68,titus andronicus:80,coriolanus:84,cymbeline:92,timon of athens:94,pericles:96
+Name a type of pasta|spaghetti:4,penne:8,macaroni:10,lasagna:12,fettuccine:14,ravioli:16,linguine:20,rigatoni:24,tortellini:26,fusilli:28,farfalle:30,orzo:40,angel hair:36,ziti:44,rotini:46,tagliatelle:60,bucatini:68,orecchiette:70,pappardelle:76,cavatappi:78,paccheri:92,trofie:96,strozzapreti:98
+Name a color that is not in the rainbow|black:6,white:6,pink:8,brown:10,gray/grey:14,teal:30,turquoise:34,silver:40,gold:44,magenta:42,maroon:46,cyan:48,beige:50,tan:55,lavender:56,coral:68,salmon:70,fuchsia:72,mauve:82,taupe:86,chartreuse:88,cerulean:90,ochre:92,vermilion:94,puce:98
+Name a famous painter|picasso:4,van gogh:4,da vinci:5,monet:8,rembrandt:12,michelangelo:12,dali:14,warhol:16,matisse:20,pollock:22,klimt:30,munch:34,vermeer:40,rothko:42,basquiat:44,cezanne:46,goya:48,magritte:50,caravaggio:52,hokusai:56,hopper:58,mondrian:66,seurat:68,bosch:70,gentileschi:96
+Name a type of cheese|cheddar:4,mozzarella:6,swiss:8,brie:10,parmesan:10,american:12,gouda:14,feta:14,provolone:20,blue cheese:20,cream cheese:22,cottage cheese:24,ricotta:26,camembert:30,gruyere:34,pepper jack:36,havarti:42,manchego:48,halloumi:50,stilton:58,roquefort:62,burrata:64,limburger:82,taleggio:90,epoisses:96
+Name a country in Asia|china:5,india:5,japan:6,south korea:9,thailand:10,vietnam:12,indonesia:16,philippines:18,pakistan:20,taiwan:22,malaysia:24,iran:26,bangladesh:28,nepal:30,singapore:30,mongolia:38,cambodia:42,sri lanka:44,kazakhstan:46,myanmar:55,laos:62,bhutan:70,maldives:76,brunei:82,tajikistan:90,turkmenistan:92,kyrgyzstan:93`;
+const norm=s=>s.toLowerCase().replace(/&/g,"and").replace(/^(the|a|an)\s+/,"").replace(/[^a-z0-9+#]/g,"");
+const D=RAW.split("\n").map(l=>{const [p,a]=l.split("|");return{p,a:a.split(",").map(x=>{const i=x.lastIndexOf(":");return{n:x.slice(0,i),v:+x.slice(i+1)}})}});
+D.forEach(d=>{d.m=new Map();d.a.forEach(e=>e.n.split("/").forEach(k=>d.m.set(norm(k),e)))});
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];}for(let j=1;j<=b.length;j++)m[0][j]=j;
+for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return m[a.length][b.length]}
+function find(d,raw){const s=norm(raw);if(!s)return null;
+if(d.m.has(s))return d.m.get(s);if(s.endsWith("s")&&d.m.has(s.slice(0,-1)))return d.m.get(s.slice(0,-1));
+if(s.length>=5){const t=s.length>=9?2:1;let best=null,bd=9;for(const[k,e]of d.m){if(k.length<5)continue;const x=lev(s,k);if(x<=t&&x<bd){bd=x;best=e}}return best}
+return null}
+const tierOf=v=>v>=90?"Legendary 🐉":v>=70?"Epic 🦑":v>=45?"Rare 🐙":v>=20?"Uncommon 🐟":"Common 🐠";
+const $=id=>document.getElementById(id);
+let deck=[],game=[],r=0,score=0,log=[],tm=null,t0=0,locked=false;
+const T=20000;
+let best=0;try{best=+localStorage.getItem("rd_best")||0}catch(e){}
+$("best").textContent=best;
+function show(id){["start","play","end"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function newGame(){
+if(deck.length<8)deck=D.map((_,i)=>i).sort(()=>Math.random()-.5);
+game=deck.splice(0,8).map(i=>D[i]);r=0;score=0;log=[];show("play");round()}
+function round(){
+locked=false;const d=game[r];
+$("rnd").textContent="Round "+(r+1)+" of 8";$("tot").textContent="Score "+score;
+$("q").textContent=d.p;$("ask").classList.remove("hide");$("res").classList.add("hide");
+$("ans").value="";$("ans").focus();t0=Date.now();
+clearInterval(tm);tm=setInterval(()=>{const left=Math.max(0,T-(Date.now()-t0));$("fill").style.width=(left/T*100)+"%";if(left<=0)submit()},100)}
+function submit(){
+if(locked)return;locked=true;clearInterval(tm);
+const d=game[r],raw=$("ans").value.trim(),e=find(d,raw);
+const v=e?e.v:0;score+=v;log.push({p:d.p,a:e?e.n.split("/")[0]:(raw||"(no answer)"),v});
+$("ask").classList.add("hide");$("res").classList.remove("hide");
+const fixed=e&&d.m.get(norm(raw))!==e;
+$("said").textContent=raw?("You said: "+raw+(fixed?"  ✏️ autocorrected to “"+e.n.split("/")[0]+"”":"")):"Time ran out";
+$("dym").textContent="";
+$("pp").textContent="+"+v;
+$("tier").textContent=e?tierOf(v):"Not in my list";
+const tops=d.a.filter(x=>x!==e).sort((a,b)=>b.v-a.v).slice(0,3).map(x=>x.n.split("/")[0]).join(", ");
+$("hint").textContent="Rarer answers you could have given: "+tops;
+$("tot").textContent="Score "+score;
+$("next").textContent=r==7?"See results":"Next"}
+function finish(){
+show("end");$("fs").textContent=score;
+const rk=score>=560?"Deep sea legend 🐉":score>=400?"Abyss explorer 🦑":score>=250?"Reef diver 🐙":score>=120?"Shallow swimmer 🐟":"Surface skimmer 🐠";
+$("rank").textContent=rk;
+$("recap").innerHTML=log.map(l=>`<div class="row"><span>${l.p.replace(/</g,"&lt;")}<br><b></b></span><span></span></div>`).join("");
+[...$("recap").children].forEach((row,i)=>{row.querySelector("b").textContent=log[i].a;row.lastChild.textContent=log[i].v});
+if(score>best){best=score;try{localStorage.setItem("rd_best",best)}catch(e){}$("best").textContent=best}
+$("note").textContent=""}
+$("go").onclick=newGame;$("again").onclick=newGame;
+$("sub").onclick=submit;
+$("ans").addEventListener("input",()=>{const d=game[r],raw=$("ans").value,e=find(d,raw),h=$("dym");h.textContent="";
+if(e&&d.m.get(norm(raw))!==e){const nm=e.n.split("/")[0];h.append("Did you mean ");const b=document.createElement("b");b.textContent=nm;b.style.cursor="pointer";b.style.color="var(--ac)";b.onclick=()=>{$("ans").value=nm;h.textContent="";$("ans").focus()};h.append(b,"? (tap to fix; it also autocorrects on submit)")}});$("ans").addEventListener("keydown",e=>{if(e.key==="Tab"){const h=$("dym").querySelector("b");if(h){e.preventDefault();h.click()}}if(e.key==="Enter"){const h=$("dym").querySelector("b");if(h)$("ans").value=h.textContent;submit()}});
+$("next").onclick=()=>{r++;r>=8?finish():round()};
+$("share").onclick=async()=>{
+const txt="🦐 Rare Dive: "+score+"/800\n"+log.map(l=>l.v>=90?"🟪":l.v>=70?"🟦":l.v>=45?"🟩":l.v>=20?"🟨":l.v>0?"⬜":"⬛").join("");
+try{await navigator.clipboard.writeText(txt);$("note").textContent="Copied!"}catch(e){$("note").textContent=txt}};
+</script>
+</body>
+</html>
